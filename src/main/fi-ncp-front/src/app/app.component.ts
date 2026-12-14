@@ -1,4 +1,5 @@
 import {Component} from '@angular/core';
+import {SessionExpiredService} from './session-expired/session-expired.service';
 
 @Component({
   selector: 'app-root',
@@ -7,7 +8,8 @@ import {Component} from '@angular/core';
 })
 export class AppComponent {
   title = 'fi-ncp-front';
+  sessionExpired$ = this.sessionExpiredService.expired$;
 
-  constructor() {
+  constructor(private sessionExpiredService: SessionExpiredService) {
   }
 }

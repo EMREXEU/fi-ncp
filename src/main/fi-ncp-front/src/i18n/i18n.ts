@@ -17,6 +17,16 @@ export const i18n = {
       EN: 'Accessibility statement',
     },
   },
+  sessionExpired: {
+    title: { FI: 'Istunto on vanhentunut', SV: 'Sessionen har gått ut', EN: 'Your session has expired' },
+    info: {
+      FI: 'Tiedonsiirto keskeytyi, koska et siirtynyt palvelussa eteenpäin riittävän nopeasti. Aloita siirto uudelleen.',
+      SV: 'Dataöverföringen avbröts eftersom du inte fortsatte i tjänsten tillräckligt snabbt. Börja överföringen på nytt.',
+      EN: 'The transfer was cancelled because you did not continue in the service in time. Please start the transfer again.',
+    },
+    return: { FI: 'Palaa palveluun', SV: 'Återvänd till tjänsten', EN: 'Return to service' },
+    restart: { FI: 'Aloita alusta', SV: 'Börja om', EN: 'Start over' },
+  },
   courses: {
     loading: { FI: 'Haetaan suorituksia...', SV: 'Prestationer hämtas...', EN: 'Fetching courses...' },
     issuers: {
@@ -40,9 +50,9 @@ export const i18n = {
       EN: 'Send chosen credits',
     },
     timeoutinfo: {
-      FI: 'Huom! Mikäli et siirry palvelussa eteenpäin 20 minuutissa, tiedonsiirto keskeytyy.',
-      SV: 'OBS! Ifall du inte fortsätter vidare i tjänsten inom 20 minuter, avbryts dataöverföringen.',
-      EN: 'Please note! If you don\'t transfer your studies in 20 minutes, the transfer will be cancelled.',
+      FI: 'Huom! Mikäli et siirry palvelussa eteenpäin 30 minuutissa, tiedonsiirto keskeytyy.',
+      SV: 'OBS! Ifall du inte fortsätter vidare i tjänsten inom 30 minuter, avbryts dataöverföringen.',
+      EN: 'Please note! If you don\'t transfer your studies in 30 minutes, the transfer will be cancelled.',
     },
     table: {
       selectall: { FI: 'Valitse kaikki', SV: 'Välj alla', EN: 'Select all'},
@@ -63,16 +73,6 @@ export const i18n = {
   preview: {
     back: { FI: 'Takaisin', SV: 'Tillbaka', EN: 'Back' },
     loading: { FI: 'Tuotetaan esikatselua...', SV: 'Förhandsgranskning skapas...', EN: 'Generating preview...' },
-    sessionExpired: {
-      title: { FI: 'Istunto on vanhentunut', SV: 'Sessionen har gått ut', EN: 'Your session has expired' },
-      info: {
-        FI: 'Tiedonsiirto keskeytyi, koska et siirtynyt palvelussa eteenpäin riittävän nopeasti. Aloita siirto uudelleen.',
-        SV: 'Dataöverföringen avbröts eftersom du inte fortsatte i tjänsten tillräckligt snabbt. Börja överföringen på nytt.',
-        EN: 'The transfer was cancelled because you did not continue in the service in time. Please start the transfer again.',
-      },
-      return: { FI: 'Palaa palveluun', SV: 'Återvänd till tjänsten', EN: 'Return to service' },
-      restart: { FI: 'Aloita alusta', SV: 'Börja om', EN: 'Start over' },
-    },
     consent: { FI: 'Siirrä opinto- ja henkilötietoni toiseen EMREX-palvelua käyttävään maahan/korkeakouluun. Maa/korkeakoulu voi sijaita EU/ETA-alueen ulkopuolella.', SV: 'Överför mina studie- och personuppgifter till ett annat land/en annan högskola med hjälp av EMREX-tjänsten. Landet/högskolan kan vara beläget utanför EU/EES-området.', EN: 'Transfer my study data and personal details to other country/institution by using EMREX. Institution/country may locate outside of EU/EEA area.'},
     personalInfo: {
       title: { FI: 'Henkilötiedot', SV: 'Personuppgifter', EN: 'Personal information' },

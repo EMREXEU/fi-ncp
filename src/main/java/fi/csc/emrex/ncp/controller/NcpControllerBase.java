@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 @Slf4j
 public class NcpControllerBase {
   @ExceptionHandler(SessionExpiredException.class)
-  public ResponseEntity handleSessionExpired(HttpServletRequest req, SessionExpiredException e) {
+  public ResponseEntity<String> handleSessionExpired(HttpServletRequest req, SessionExpiredException e) {
     log.warn("Session expired: {}", e.getMessage());
     return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(SessionExpiredException.CODE);
   }

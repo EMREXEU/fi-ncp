@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 
 import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
-import { HttpClientModule } from '@angular/common/http';
+import { HTTP_INTERCEPTORS, HttpClientModule } from '@angular/common/http';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { CoursesComponent } from './courses/courses.component';
 import { HeaderComponent } from './header/header.component';
@@ -16,6 +16,8 @@ import { IssuerComponent } from './preview/issuer/issuer.component';
 import { LosComponent } from './preview/los/los.component';
 import { LoiComponent } from './preview/loi/loi.component';
 import { LoadingComponent } from './loading/loading.component';
+import { SessionExpiredComponent } from './session-expired/session-expired.component';
+import { SessionExpiredInterceptor } from './session-expired/session-expired.interceptor';
 import { NotifierModule } from 'angular-notifier';
 import { ErrorModule } from "./error/error.module";
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
@@ -37,7 +39,8 @@ import {RecognitionResultComponent} from "./preview/ror/recognition-result.compo
     LoiComponent,
     ResultOfRecognitionComponent,
     RecognitionResultComponent,
-    LoadingComponent
+    LoadingComponent,
+    SessionExpiredComponent
   ],
   imports: [
     BrowserModule,
@@ -52,7 +55,9 @@ import {RecognitionResultComponent} from "./preview/ror/recognition-result.compo
       disableTimeOut: true
     })
   ],
-  providers: [],
+  providers: [
+    { provide: HTTP_INTERCEPTORS, useClass: SessionExpiredInterceptor, multi: true },
+  ],
   bootstrap: [AppComponent],
 })
 export class AppModule {}

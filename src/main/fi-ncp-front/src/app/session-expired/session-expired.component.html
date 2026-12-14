@@ -1,0 +1,13 @@
+<div *ngIf="lang$ | async as lang" class="alert alert-warning" role="alert">
+  <h2>{{i18n.sessionExpired.title[lang]}}</h2>
+  <p>{{i18n.sessionExpired.info[lang]}}</p>
+  <form *ngIf="session?.returnUrl" #form ngNoForm [action]="session?.returnUrl" method="POST">
+    <input type="hidden" name="sessionId" [value]="session?.sessionId">
+    <input type="hidden" name="returnCode" value="NCP_ERROR">
+    <input type="hidden" name="returnMessage" value="Session expired">
+    <input type="hidden" name="elmo" value="">
+  </form>
+  <button class="btn btn-primary btn-default" (click)="continue()">
+    {{session?.returnUrl ? i18n.sessionExpired.return[lang] : i18n.sessionExpired.restart[lang]}}
+  </button>
+</div>
