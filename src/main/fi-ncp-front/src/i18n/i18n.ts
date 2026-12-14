@@ -63,6 +63,16 @@ export const i18n = {
   preview: {
     back: { FI: 'Takaisin', SV: 'Tillbaka', EN: 'Back' },
     loading: { FI: 'Tuotetaan esikatselua...', SV: 'Förhandsgranskning skapas...', EN: 'Generating preview...' },
+    sessionExpired: {
+      title: { FI: 'Istunto on vanhentunut', SV: 'Sessionen har gått ut', EN: 'Your session has expired' },
+      info: {
+        FI: 'Tiedonsiirto keskeytyi, koska et siirtynyt palvelussa eteenpäin riittävän nopeasti. Aloita siirto uudelleen.',
+        SV: 'Dataöverföringen avbröts eftersom du inte fortsatte i tjänsten tillräckligt snabbt. Börja överföringen på nytt.',
+        EN: 'The transfer was cancelled because you did not continue in the service in time. Please start the transfer again.',
+      },
+      return: { FI: 'Palaa palveluun', SV: 'Återvänd till tjänsten', EN: 'Return to service' },
+      restart: { FI: 'Aloita alusta', SV: 'Börja om', EN: 'Start over' },
+    },
     consent: { FI: 'Siirrä opinto- ja henkilötietoni toiseen EMREX-palvelua käyttävään maahan/korkeakouluun. Maa/korkeakoulu voi sijaita EU/ETA-alueen ulkopuolella.', SV: 'Överför mina studie- och personuppgifter till ett annat land/en annan högskola med hjälp av EMREX-tjänsten. Landet/högskolan kan vara beläget utanför EU/EES-området.', EN: 'Transfer my study data and personal details to other country/institution by using EMREX. Institution/country may locate outside of EU/EEA area.'},
     personalInfo: {
       title: { FI: 'Henkilötiedot', SV: 'Personuppgifter', EN: 'Personal information' },

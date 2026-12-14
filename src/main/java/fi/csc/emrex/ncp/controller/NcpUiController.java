@@ -13,6 +13,7 @@ import fi.csc.emrex.ncp.dto.NcpRequestDto;
 import fi.csc.emrex.ncp.dto.NcpResponseDto;
 import fi.csc.emrex.ncp.elmo.XmlUtil;
 import fi.csc.emrex.ncp.exception.NcpException;
+import fi.csc.emrex.ncp.exception.SessionExpiredException;
 import fi.csc.emrex.ncp.service.DataSignService;
 import fi.csc.emrex.ncp.service.ElmoService;
 import fi.csc.emrex.ncp.util.FidUtil;
@@ -215,11 +216,12 @@ public class NcpUiController extends NcpControllerBase {
     OpiskelijanKaikkiTiedotResponse virtaXml = (OpiskelijanKaikkiTiedotResponse) session
         .getAttribute(NcpSessionAttributes.VIRTA_XML);
     VirtaUserDto student = (VirtaUserDto) session.getAttribute(NcpSessionAttributes.VIRTA_USER_DTO);
+    // Both are stored by getCourses, so missing data means the session has expired.
     if (virtaXml == null) {
-      throw new NcpException("Empty VIRTA XML in session data.");
+      throw new SessionExpiredException("Empty VIRTA XML in session data.");
     }
     if (student == null) {
-      throw new NcpException("Empty VIRTA user in session data.");
+      throw new SessionExpiredException("Empty VIRTA user in session data.");
     }
 
     IssuerDto issuer;

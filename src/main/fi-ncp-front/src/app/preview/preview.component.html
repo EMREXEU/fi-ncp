@@ -1,5 +1,18 @@
 <div class="container" *ngIf="lang$ | async as lang">
-  <button class="btn btn-primary btn-default" routerLink="courses"><i class="fa fa-chevron-left" aria-hidden="true"></i>&nbsp;&nbsp;{{i18n.preview.back[lang]}}</button>
+  <div *ngIf="sessionExpired" class="alert alert-warning" role="alert">
+    <h2>{{i18n.preview.sessionExpired.title[lang]}}</h2>
+    <p>{{i18n.preview.sessionExpired.info[lang]}}</p>
+    <form *ngIf="expiredSession?.returnUrl" #expiredForm ngNoForm [action]="expiredSession?.returnUrl" method="POST">
+      <input type="hidden" name="sessionId" [value]="expiredSession?.sessionId">
+      <input type="hidden" name="returnCode" value="NCP_ERROR">
+      <input type="hidden" name="returnMessage" value="Session expired">
+      <input type="hidden" name="elmo" value="">
+    </form>
+    <button class="btn btn-primary btn-default" (click)="returnAfterSessionExpired()">
+      {{expiredSession?.returnUrl ? i18n.preview.sessionExpired.return[lang] : i18n.preview.sessionExpired.restart[lang]}}
+    </button>
+  </div>
+  <button *ngIf="!sessionExpired" class="btn btn-primary btn-default" routerLink="courses"><i class="fa fa-chevron-left" aria-hidden="true"></i>&nbsp;&nbsp;{{i18n.preview.back[lang]}}</button>
 	<div *ngIf="elmo">
     <div *ngIf="elmo.learner">
       <h2>{{i18n.preview.personalInfo.title[lang]}}:</h2>
