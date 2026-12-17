@@ -54,9 +54,6 @@ install -m 0644 -o root -g root "$SRC" "$TARGET"
 rm -f "$SRC"
 ln -sfn "$TARGET" "$LINK"
 
-echo "Käynnistetään $SERVICE uudelleen..."
-service "$SERVICE" restart
-
 wait_healthy() {
   local waited=0
   while [ "$waited" -lt "$HEALTH_TIMEOUT" ]; do
@@ -71,15 +68,16 @@ wait_healthy() {
   return 1
 }
 
-if wait_healthy; then
+# Restart on if-ehdossa, jotta sen virhe johtaa palautukseen eikä keskeytä skriptiä (set -e)
+echo "Käynnistetään $SERVICE uudelleen..."
+if service "$SERVICE" restart && wait_healthy; then
   echo "OK: sovellus vastaa, asennettu $NAME"
 else
-  echo "Sovellus ei vastannut ${HEALTH_TIMEOUT} sekunnissa osoitteessa $HEALTH_URL" >&2
+  echo "Käynnistys epäonnistui tai sovellus ei vastannut ${HEALTH_TIMEOUT} sekunnissa osoitteessa $HEALTH_URL" >&2
   if [ -n "$PREV" ] && [ -f "$PREV" ] && [ "$PREV" != "$TARGET" ]; then
     echo "Palautetaan edellinen versio: $PREV" >&2
     ln -sfn "$PREV" "$LINK"
-    service "$SERVICE" restart
-    if wait_healthy; then
+    if service "$SERVICE" restart && wait_healthy; then
       echo "Edellinen versio palautettu ja vastaa." >&2
     else
       echo "Myöskään edellinen versio ei vastaa, tarkista: journalctl -u $SERVICE" >&2

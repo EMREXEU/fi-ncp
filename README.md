@@ -57,6 +57,19 @@ where -P is environment (defaults to dev without -P, -Pdev, -Ptest,-Pproduction)
 ### Frontend
 You can build frontend separately when needed ex. sourcemaps with `ng build -c development` see package.json scripts for more examples. `angular.json` has configurations for angular app. For develop mode for now you need to modify pom.xml ng build section and remove omit-dev and change prodcution -> development. This should be automated in the future.
 
+## Deploying
+Run from a clean working tree in bash (Git Bash on Windows). The script builds the war, copies it to the
+server and installs it there:
+
+`./deploy/deploy.sh test` or `./deploy/deploy.sh production`
+
+If your SSH username differs from your local one: `EMREX_DEPLOY_USER=<username> ./deploy/deploy.sh test`
+
+If the new version does not start, the previous version is restored automatically.
+
+Each server needs a one-time setup, described at the beginning of `deploy/fi-ncp-deploy`. Changes to
+`deploy/fi-ncp-deploy` do not reach the servers automatically: reinstall the script after changing it.
+
 ## Running
 
 #### Java:
