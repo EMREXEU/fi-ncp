@@ -1,0 +1,97 @@
+#!/bin/bash
+# Asentaa fi-ncp war-paketin palvelimelle. Ajetaan palvelimella rootina:
+#   sudo /usr/local/bin/fi-ncp-deploy /tmp/fi-ncp-<versio>-<commit>-<profile>.war
+#
+# Asennus palvelimelle (kerran):
+#   sudo install -m 0755 -o root -g root fi-ncp-deploy /usr/local/bin/fi-ncp-deploy
+#   echo 'PROFILE=test' | sudo tee /etc/default/fi-ncp-deploy   # tuotannossa PROFILE=production
+#   sudo visudo -f /etc/sudoers.d/fi-ncp-deploy
+#     <käyttäjä> ALL=(root) NOPASSWD: /usr/local/bin/fi-ncp-deploy
+#
+# Toiminta:
+#   1. tarkistaa, että tiedoston nimi ja profiili vastaavat palvelinta
+#   2. kopioi war:n /opt/fi-ncp:hen ja vaihtaa fi-ncp.war-linkin osoittamaan siihen
+#   3. käynnistää palvelun uudelleen ja odottaa, että sovellus vastaa
+#   4. jos sovellus ei vastaa, palauttaa edellisen version
+#   5. poistaa vanhat versiot (säilyttää KEEP uusinta + aktiivisen)
+#
+# Palautus käsin edelliseen versioon:
+#   sudo ln -sfn /opt/fi-ncp/<vanha>.war /opt/fi-ncp/fi-ncp.war && sudo service fi-ncp restart
+
+set -euo pipefail
+
+PROFILE=""
+DIR=/opt/fi-ncp
+SERVICE=fi-ncp
+KEEP=5
+HEALTH_URL="http://localhost:9001/"
+HEALTH_TIMEOUT=180   # sekuntia
+
+[ -r /etc/default/fi-ncp-deploy ] && . /etc/default/fi-ncp-deploy
+
+LINK="$DIR/fi-ncp.war"
+
+die() { echo "VIRHE: $*" >&2; exit 1; }
+
+[ "$(id -u)" -eq 0 ] || die "aja sudolla"
+[ -n "$PROFILE" ] || die "PROFILE puuttuu tiedostosta /etc/default/fi-ncp-deploy"
+[ $# -eq 1 ] || die "käyttö: $0 <polku war-tiedostoon>"
+
+SRC="$1"
+[ -f "$SRC" ] && [ ! -L "$SRC" ] || die "tiedostoa ei löydy: $SRC"
+
+NAME=$(basename "$SRC")
+[[ "$NAME" =~ ^fi-ncp-[A-Za-z0-9._-]+-[0-9a-f]{7,40}-${PROFILE}\.war$ ]] \
+  || die "tiedoston nimi ei ole muotoa fi-ncp-<versio>-<commit>-${PROFILE}.war: $NAME"
+
+TARGET="$DIR/$NAME"
+PREV=$(readlink -f "$LINK" 2>/dev/null || true)
+
+echo "Edellinen versio: ${PREV:-(ei ole)}"
+echo "Asennetaan:       $TARGET"
+
+install -m 0644 -o root -g root "$SRC" "$TARGET"
+rm -f "$SRC"
+ln -sfn "$TARGET" "$LINK"
+
+wait_healthy() {
+  local waited=0
+  while [ "$waited" -lt "$HEALTH_TIMEOUT" ]; do
+    # Mikä tahansa HTTP-vastaus kertoo, että Spring Boot on käynnistynyt
+    code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$HEALTH_URL" || true)
+    if [ "$code" != "000" ] && [ -n "$code" ]; then
+      return 0
+    fi
+    sleep 5
+    waited=$((waited + 5))
+  done
+  return 1
+}
+
+# Restart on if-ehdossa, jotta sen virhe johtaa palautukseen eikä keskeytä skriptiä (set -e)
+echo "Käynnistetään $SERVICE uudelleen..."
+if service "$SERVICE" restart && wait_healthy; then
+  echo "OK: sovellus vastaa, asennettu $NAME"
+else
+  echo "Käynnistys epäonnistui tai sovellus ei vastannut ${HEALTH_TIMEOUT} sekunnissa osoitteessa $HEALTH_URL" >&2
+  if [ -n "$PREV" ] && [ -f "$PREV" ] && [ "$PREV" != "$TARGET" ]; then
+    echo "Palautetaan edellinen versio: $PREV" >&2
+    ln -sfn "$PREV" "$LINK"
+    if service "$SERVICE" restart && wait_healthy; then
+      echo "Edellinen versio palautettu ja vastaa." >&2
+    else
+      echo "Myöskään edellinen versio ei vastaa, tarkista: journalctl -u $SERVICE" >&2
+    fi
+  fi
+  exit 1
+fi
+
+# Siivous: säilytä KEEP uusinta tämän profiilin war-tiedostoa sekä aktiivinen versio
+ACTIVE=$(readlink -f "$LINK")
+ls -1t "$DIR"/fi-ncp-*-"${PROFILE}".war 2>/dev/null \
+  | tail -n +$((KEEP + 1)) \
+  | while read -r old; do
+      [ "$old" = "$ACTIVE" ] && continue
+      echo "Poistetaan vanha versio: $old"
+      rm -f "$old"
+    done
