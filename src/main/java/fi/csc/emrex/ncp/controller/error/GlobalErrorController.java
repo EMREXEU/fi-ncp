@@ -22,10 +22,12 @@ public class GlobalErrorController {
 
     @PostMapping
     public void error(@RequestBody String frontendLog, HttpServletRequest context) {
-        HttpSession session = context.getSession();
+        // Don't create a session just for logging.
+        HttpSession session = context.getSession(false);
 
-        OpiskelijanKaikkiTiedotResponse virtaXml = (OpiskelijanKaikkiTiedotResponse) session
-                .getAttribute(NcpSessionAttributes.VIRTA_XML);
+        OpiskelijanKaikkiTiedotResponse virtaXml = session != null
+                ? (OpiskelijanKaikkiTiedotResponse) session.getAttribute(NcpSessionAttributes.VIRTA_XML)
+                : null;
 
         if (virtaXml == null) {
             log.info("Virta xml is null, this could happen if frontend has failed before loading course data");

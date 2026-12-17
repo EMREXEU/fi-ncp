@@ -22,3 +22,6 @@ src/main/webapp/*
 
 # Logs
 *.log
+
+# Application logs (local runs)
+ncp_fi*.log

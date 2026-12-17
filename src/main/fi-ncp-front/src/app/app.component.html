@@ -1,6 +1,7 @@
 <div class="container">
 	<app-header></app-header>
-	<router-outlet role="main"></router-outlet>
+	<app-session-expired *ngIf="sessionExpired$ | async; else page"></app-session-expired>
+	<ng-template #page><router-outlet role="main"></router-outlet></ng-template>
 	<app-footer></app-footer>
   <notifier-container></notifier-container>
 </div>

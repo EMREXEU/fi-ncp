@@ -13,6 +13,7 @@ import fi.csc.emrex.ncp.dto.NcpRequestDto;
 import fi.csc.emrex.ncp.dto.NcpResponseDto;
 import fi.csc.emrex.ncp.elmo.XmlUtil;
 import fi.csc.emrex.ncp.exception.NcpException;
+import fi.csc.emrex.ncp.exception.SessionExpiredException;
 import fi.csc.emrex.ncp.service.DataSignService;
 import fi.csc.emrex.ncp.service.ElmoService;
 import fi.csc.emrex.ncp.util.FidUtil;
@@ -95,7 +96,9 @@ public class NcpUiController extends NcpControllerBase {
    */
   @RequestMapping(value = "/session", method = RequestMethod.GET)
   public Map<String, String> getSessionInformation() {
-    HttpSession session = context.getSession();
+    // Don't create a session here: if the session has expired, /api/courses must still see the
+    // expired session cookie so that SessionExpiredInterceptor can report it.
+    HttpSession session = context.getSession(false);
     Map<String, String> sessionAttributes = new HashMap<>();
       sessionAttributes.put("givenNames",
           context.getAttribute(SHIBBOLETH_KEYS.GIVEN_NAME) != null
@@ -116,11 +119,11 @@ public class NcpUiController extends NcpControllerBase {
               ? new String(context.getAttribute(SHIBBOLETH_KEYS.CN).toString().getBytes(StandardCharsets.ISO_8859_1), StandardCharsets.UTF_8)
               : "");
       sessionAttributes.put(NcpSessionAttributes.SESSION_ID,
-          session.getAttribute(NcpSessionAttributes.SESSION_ID) != null
+          session != null && session.getAttribute(NcpSessionAttributes.SESSION_ID) != null
               ? session.getAttribute(NcpSessionAttributes.SESSION_ID).toString()
               : "");
       sessionAttributes.put(NcpSessionAttributes.RETURN_URL,
-          session.getAttribute(NcpSessionAttributes.RETURN_URL) != null
+          session != null && session.getAttribute(NcpSessionAttributes.RETURN_URL) != null
               ? session.getAttribute(NcpSessionAttributes.RETURN_URL).toString()
               : "");
 
@@ -215,11 +218,12 @@ public class NcpUiController extends NcpControllerBase {
     OpiskelijanKaikkiTiedotResponse virtaXml = (OpiskelijanKaikkiTiedotResponse) session
         .getAttribute(NcpSessionAttributes.VIRTA_XML);
     VirtaUserDto student = (VirtaUserDto) session.getAttribute(NcpSessionAttributes.VIRTA_USER_DTO);
+    // Both are stored by getCourses, so missing data means the session has expired.
     if (virtaXml == null) {
-      throw new NcpException("Empty VIRTA XML in session data.");
+      throw new SessionExpiredException("Empty VIRTA XML in session data.");
     }
     if (student == null) {
-      throw new NcpException("Empty VIRTA user in session data.");
+      throw new SessionExpiredException("Empty VIRTA user in session data.");
     }
 
     IssuerDto issuer;
@@ -340,8 +344,10 @@ public class NcpUiController extends NcpControllerBase {
 
   @RequestMapping(value = "/logout", method = RequestMethod.GET)
   public ResponseEntity logout(HttpServletResponse response) {
-    HttpSession session = context.getSession();
-    session.invalidate();
+    HttpSession session = context.getSession(false);
+    if (session != null) {
+      session.invalidate();
+    }
     return ResponseEntity.ok().build();
   }
 }
