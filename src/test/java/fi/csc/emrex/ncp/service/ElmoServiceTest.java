@@ -5,6 +5,7 @@ import fi.csc.emrex.ncp.elmo.XmlUtil;
 import fi.csc.emrex.ncp.exception.NcpException;
 import fi.csc.emrex.ncp.util.FidUtil;
 import fi.csc.emrex.ncp.util.GzipUtil;
+import fi.csc.emrex.ncp.util.VirtaTestData;
 import fi.csc.emrex.ncp.virta.VirtaClient;
 import fi.csc.emrex.ncp.virta.VirtaUserDto;
 import fi.csc.schemas.elmo.Elmo;
@@ -37,9 +38,11 @@ import javax.xml.validation.SchemaFactory;
 import jakarta.xml.bind.DatatypeConverter;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.context.ActiveProfiles;
 import org.xml.sax.SAXException;
 
@@ -50,7 +53,7 @@ public class ElmoServiceTest {
 
   @Autowired
   ElmoService elmoService;
-  @Autowired
+  @MockBean
   VirtaClient virtaClient;
 
   private static Path workingDir;
@@ -59,6 +62,11 @@ public class ElmoServiceTest {
   @BeforeAll
   static public void init() {
     workingDir = Path.of("", "src/test/resources");
+  }
+
+  @BeforeEach
+  public void stubVirta() throws Exception {
+    VirtaTestData.stub(virtaClient);
   }
 
   @Test
