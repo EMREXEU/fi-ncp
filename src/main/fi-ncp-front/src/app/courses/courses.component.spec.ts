@@ -22,9 +22,6 @@ describe('CoursesComponent', () => {
     await TestBed.configureTestingModule({
       imports: [ ToastrModule.forRoot() ],
       declarations: [ CoursesComponent, MockAppLoading ],
-      imports: [
-        ToastrModule.forRoot(),
-      ],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
