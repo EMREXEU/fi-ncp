@@ -5,6 +5,7 @@ import {provideHttpClient} from "@angular/common/http";
 import {HttpTestingController, provideHttpClientTesting} from "@angular/common/http/testing";
 import {environment} from "src/environments/environment";
 import {ICourseResponse, Opintosuoritus} from "./course";
+import {createTestStudentEntries} from "./courses.service.testdata";
 
 describe('CoursesService', () => {
   let service: CoursesService;
@@ -174,5 +175,132 @@ describe('CoursesService', () => {
     flushAndGetOrder(entries, order => (actual = order));
 
     expect(actual).toEqual(['D1', 'M1', 'C1', 'C2']);
+  });
+
+  // --- Each entry is listed exactly once ------------------------------------
+
+  it('lists only the modules and courses of the degree itself under each degree', () => {
+    const entries = [
+      degreeOrModuleEntry('D1', 'Degree 1', '1', ['M1']),
+      degreeOrModuleEntry('D2', 'Degree 2', '1', ['M2']),
+      degreeOrModuleEntry('M1', 'Module 1', '2', ['C1']),
+      degreeOrModuleEntry('M2', 'Module 2', '2', ['C2']),
+      courseEntry('C1', 'Course 1'),
+      courseEntry('C2', 'Course 2'),
+    ];
+
+    let actual: string[] = [];
+    flushAndGetOrder(entries, order => (actual = order));
+
+    expect(actual).toEqual(['D1', 'M1', 'C1', 'D2', 'M2', 'C2']);
+    // Selecting a degree also selects its hasPart, so it must not leak between degrees.
+    expect(entries[0].hasPart?.map(c => c.avain)).toEqual(['M1']);
+    expect(entries[1].hasPart?.map(c => c.avain)).toEqual(['M2']);
+  });
+
+  it('lists a course that belongs to two modules only under the module its `module` field points to', () => {
+    const entries = [
+      degreeOrModuleEntry('D1', 'Degree', '1', ['M1', 'M2']),
+      degreeOrModuleEntry('M1', 'Module 1', '2', ['C1']),
+      degreeOrModuleEntry('M2', 'Module 2', '2', ['C1']),
+      courseEntry('C1', 'Shared Course'),
+    ];
+
+    let actual: string[] = [];
+    flushAndGetOrder(entries, order => (actual = order));
+
+    expect(actual).toEqual(['D1', 'M1', 'M2', 'C1']);
+    expect(entries[3].module).toBe('M2');
+  });
+
+  it('lists a course linked both to a degree and to its module only under the module', () => {
+    const entries = [
+      degreeOrModuleEntry('D1', 'Degree', '1', ['M1', 'C1']),
+      degreeOrModuleEntry('M1', 'Module', '2', ['C1']),
+      courseEntry('C1', 'Course'),
+    ];
+
+    let actual: string[] = [];
+    flushAndGetOrder(entries, order => (actual = order));
+
+    expect(actual).toEqual(['D1', 'M1', 'C1']);
+  });
+
+  it('lists a module that belongs to two degrees only under the degree its `degree` field points to', () => {
+    const entries = [
+      degreeOrModuleEntry('D1', 'Degree 1', '1', ['M1']),
+      degreeOrModuleEntry('D2', 'Degree 2', '1', ['M1']),
+      degreeOrModuleEntry('M1', 'Shared Module', '2', ['C1']),
+      courseEntry('C1', 'Course'),
+    ];
+
+    let actual: string[] = [];
+    flushAndGetOrder(entries, order => (actual = order));
+
+    expect(actual).toEqual(['D1', 'D2', 'M1', 'C1']);
+    expect(entries[2].degree).toBe('D2');
+  });
+
+  // --- Data of the test student from the original bug report ----------------
+
+  describe('with the study structure of the test student', () => {
+    let entries: Opintosuoritus[];
+    let sorted: Opintosuoritus[];
+
+    const nameOf = (entry: Opintosuoritus) => entry.nimi?.[0]?.value ?? '';
+
+    // Courses listed below a module, up to the next entry that is not part of a module
+    function coursesListedUnder(moduleName: string): Opintosuoritus[] {
+      const start = sorted.findIndex(e => nameOf(e) === moduleName) + 1;
+      expect(start).withContext(moduleName).toBeGreaterThan(0);
+      const length = sorted.slice(start).findIndex(e => !e.isPartOfModule);
+      return sorted.slice(start, length === -1 ? undefined : start + length);
+    }
+
+    const creditsOf = (list: Opintosuoritus[]) => list.reduce((sum, e) => sum + Number(e.laajuus.opintopiste), 0);
+
+    beforeEach(() => {
+      entries = createTestStudentEntries();
+
+      service.sortedCourses$.subscribe(result => {
+        sorted = result.virta.opiskelija[0].opintosuoritukset!.opintosuoritus;
+      });
+      httpMock.expectOne(environment.getAllCoursesUrl).flush(respondWith(entries));
+    });
+
+    it('lists every degree, module and course exactly once', () => {
+      const expected = entries.filter(e => e.laji === '1' || e.laji === '2').map(e => e.avain);
+
+      expect(sorted.map(e => e.avain).sort()).toEqual(expected.sort());
+    });
+
+    it('lists exactly the 25 credits of courses that belong to Perinnöllisyystiede under it', () => {
+      const courses = coursesListedUnder('Perinnöllisyystiede, perusopinnot');
+
+      expect(courses.map(nameOf)).toEqual([
+        'Approbatur -loppukuulustelu perinnöllisyystieteessä',
+        'Geenitekniikan työt I',
+        'Geneettinen analyysi',
+        'Ihmisgenetiikka',
+        'Mikrobigenetiikka',
+        'Solu- ja molekyylibiologia I',
+        'Solubiologia ja sytogenetiikka',
+      ]);
+      expect(creditsOf(courses)).toBe(25);
+    });
+
+    it('lists the courses reported as misplaced under Biologia', () => {
+      const courses = coursesListedUnder('Biologia, perus- ja aineopinnot');
+
+      expect(courses.map(nameOf)).toEqual(jasmine.arrayContaining([
+        'Turvallinen työskentely laboratoriossa',
+        'Evoluutio ja systematiikka',
+        'Eläinfysiologian ja histologian harjoitustyöt',
+        'Geenitekniikka',
+        'Proteiinien puhdistus ja karakterisointi',
+      ]));
+      expect(courses.length).toBe(26);
+      expect(creditsOf(courses)).toBe(94);
+    });
   });
 });

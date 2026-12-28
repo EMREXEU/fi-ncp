@@ -117,7 +117,8 @@ export class CoursesService {
               degree.weight = i * 100000;
               // @ts-ignore
               degree.hasPart = HEI.opintosuoritukset.opintosuoritus.filter(
-                (c) => c.isPartOfDegree
+                // @ts-ignore
+                (c) => degree.hasPart.includes(c.avain)
               );
             });
             // A course that is not part of any module and not directly linked to any
@@ -184,8 +185,6 @@ export class CoursesService {
   // NOTE: not all modules are "linked" to a degree (at least such is the case with the test user), not sure if all courses are linked to a module but this needs to be handled just in case
   sortedCourses$ = this.courses$.pipe(
     map(response => {
-      const result: Opintosuoritus[] = [];
-
       // First we go through degrees -> modules -> courses
       // After that modules (without degree) -> courses
       // And finally courses (without module)
@@ -198,36 +197,24 @@ export class CoursesService {
         const modules = all.filter(o => o.isModule);
         const courses = all.filter(o => o.type === 'course');
 
-        // Degrees
-        degrees.forEach(degree => {
-          sortedStudy.push(degree)
-          this.sortAlphabetically(degree.hasPart)
-
-          degree.hasPart?.forEach(module => {
-            sortedStudy.push(module)
-            this.sortAlphabetically(module.hasPart)
-
-            module.hasPart?.forEach(course => sortedStudy.push(course))
-          });
-        })
-
-
-        // Modules (not linked with degree)
-        modules.forEach(module => {
-          if (!sortedStudy.includes(module)) {
-            sortedStudy.push(module)
-            this.sortAlphabetically(module.hasPart)
-
-            module.hasPart?.forEach(course => sortedStudy.push(course))
+        // Adds an item and its children once. A child is shown only under the parent
+        // its `module` / `degree` field points to, because selection uses the same fields.
+        const add = (item: Opintosuoritus) => {
+          if (sortedStudy.includes(item)) {
+            return;
           }
-        })
+          sortedStudy.push(item);
+          this.sortAlphabetically(item.hasPart);
+          item.hasPart
+            ?.filter(child => item.isDegree
+              ? !child.isPartOfModule && child.degree === item.avain
+              : child.module === item.avain)
+            .forEach(add);
+        };
 
-        // Courses (not linked with module)
-        courses.forEach(course => {
-          if (!sortedStudy.includes(course)) {
-            sortedStudy.push(course)
-          }
-        })
+        degrees.forEach(add);
+        modules.forEach(add); // not linked with a degree
+        courses.forEach(add); // not linked with a module
 
         // Set new sorted array to response
         if (student.opintosuoritukset && sortedStudy.length > 0) {
