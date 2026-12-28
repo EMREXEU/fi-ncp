@@ -33,7 +33,6 @@ jobs:
             -keyout certs/ncp.dev.key -out certs/ncp_dev_cert.cer
 
       # exec.skip leaves out the Angular build, which these tests do not need.
-      # Some tests call the VIRTA test service (virtawstesti.csc.fi).
       - name: Run tests
         run: mvn -B -ntp test -Dexec.skip=true
 

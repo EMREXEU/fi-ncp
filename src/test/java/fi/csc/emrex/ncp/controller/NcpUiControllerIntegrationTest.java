@@ -6,6 +6,8 @@ import fi.csc.emrex.ncp.controller.utils.NcpRequestFields.SHIBBOLETH_KEYS;
 import fi.csc.emrex.ncp.controller.utils.NcpSessionAttributes;
 import fi.csc.emrex.ncp.util.NcpPaths;
 import fi.csc.emrex.ncp.util.NcpTestConstants.SHIBBOLETH_VALUES;
+import fi.csc.emrex.ncp.util.VirtaTestData;
+import fi.csc.emrex.ncp.virta.VirtaClient;
 import fi.csc.tietovaranto.luku.OpiskelijanKaikkiTiedotResponse;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
@@ -14,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -32,10 +35,14 @@ public class NcpUiControllerIntegrationTest {
   @Autowired
   private WebApplicationContext webApplicationContext;
 
+  @MockBean
+  private VirtaClient virtaClient;
+
   private MockMvc mockMvc;
 
   @BeforeEach
-  public void setupBeforeEach() {
+  public void setupBeforeEach() throws Exception {
+    VirtaTestData.stub(virtaClient);
     mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext)
             .build();
   }
@@ -73,7 +80,7 @@ public class NcpUiControllerIntegrationTest {
     Assert.notNull(virtaXml, "Elmo session attribute is null");
 
     mockMvc.perform(MockMvcRequestBuilders.get(NcpPaths.REVIEW_COURSES)
-        // Expecting this existing course from VIRTA test service
+        // This course exists in the stored VIRTA response
         .param("courses", "1451865").session((MockHttpSession) res.getRequest().getSession())).andDo(print()).andExpect(MockMvcResultMatchers.status().isOk());
   }
 
