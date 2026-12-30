@@ -22,3 +22,6 @@ src/main/webapp/*
 
 # Logs
 *.log
+
+# Trivy reports (scripts/trivy-scan.sh)
+scripts/trivy-reports/

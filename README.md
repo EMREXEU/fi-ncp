@@ -57,6 +57,18 @@ where -P is environment (defaults to dev without -P, -Pdev, -Ptest,-Pproduction)
 ### Frontend
 You can build frontend separately when needed ex. sourcemaps with `ng build -c development` see package.json scripts for more examples. `angular.json` has configurations for angular app. For develop mode for now you need to modify pom.xml ng build section and remove omit-dev and change prodcution -> development. This should be automated in the future.
 
+## Vulnerability scan
+Checks the back-end (`pom.xml`) and front-end (`package-lock.json`) dependencies for known vulnerabilities.
+Requires [Trivy](https://trivy.dev) and a network connection. Run in bash (Git Bash on Windows):
+
+`./scripts/trivy-scan.sh` or, to limit the severities, `./scripts/trivy-scan.sh HIGH,CRITICAL`
+
+The report, including the fixed versions, is written to `scripts/trivy-reports/trivy-raportti-<date>.txt`. It is not
+committed to version control.
+
+Many front-end findings are in build tools (e.g. vite, webpack-dev-server) that are not shipped to the browser.
+They are listed because `@angular-devkit/build-angular` is in `dependencies` in `package.json`.
+
 ## Deploying
 Run from a clean working tree in bash (Git Bash on Windows). The script builds the war, copies it to the
 server and installs it there:
